@@ -250,12 +250,41 @@ function main_Lang(args::LangRK_args{F, I}) where {F <: AbstractFloat, I <: Inte
     end
 
     # Handle energy measurement array and file opening
+    #=if args.iter_start == 1
+        mean_energy_files = [open_energy_file(en_fname, "w", true)] # with header
+        for i in 2:n_copies
+            push!(mean_energy_files, open_energy_file(en_fnames[i], "w", true))
+        end
+    else
+        mean_energy_files = [open_energy_file(en_fname, "a", false)] # without header, appending
+        for i in 2:n_copies
+            push!(mean_energy_files, open_energy_file(en_fnames[i], "a", false))
+        end
+    end=#
+
+    # Handle energy measurement array and file opening
     if args.iter_start == 1
         mean_energy_files = [open_energy_file(en_fname, "w", true)] # with header
         for i in 2:n_copies
             push!(mean_energy_files, open_energy_file(en_fnames[i], "w", true))
         end
     else
+        # Riallinea i file al checkpoint in caso di crash precedente
+        expected_lines = 3 + (args.iter_start - 1)
+        for fname in en_fnames
+            lines = readlines(fname)
+            if length(lines) > expected_lines
+                tmp = fname * ".tmp"
+                open(tmp, "w") do io
+                    for l in @view lines[1:expected_lines]
+                        println(io, l)
+                    end
+                end
+                mv(tmp, fname; force=true)
+                println(current_time(), "Troncate ", length(lines) - expected_lines, " righe in eccesso da ", fname)
+            end
+        end
+
         mean_energy_files = [open_energy_file(en_fname, "a", false)] # without header, appending
         for i in 2:n_copies
             push!(mean_energy_files, open_energy_file(en_fnames[i], "a", false))
@@ -367,6 +396,11 @@ function main_Lang(args::LangRK_args{F, I}) where {F <: AbstractFloat, I <: Inte
             @inbounds @views write_line(mean_energy_files[i], Array(energia[:, i]))
         end
         args.iter_start = t + 1
+
+        if t % 20000 == 0
+            for f in mean_energy_files; flush(f); end
+            save_state(args.checkpt_fname, args)
+        end
         
         end_time = SIM_START_TIME + get_seconds(args.max_execution_time)
 
@@ -374,6 +408,7 @@ function main_Lang(args::LangRK_args{F, I}) where {F <: AbstractFloat, I <: Inte
 
         if time() >= end_time
             println("[INFO]: Tempo massimo di esecuzione raggiunto. Avvio salvataggio sicuro.")
+            for f in mean_energy_files; close(f); end
             save_state(args.checkpt_fname, args)
             execute_self(args.checkpt_fname)
             return

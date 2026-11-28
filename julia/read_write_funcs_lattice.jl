@@ -65,7 +65,9 @@ function save_state(fname::String, args)
         "ener_meas"    => args.ener_meas === nothing ? nothing : Array(args.ener_meas),
         "rng_state"    => args.cuda_rng 
     )
-    serialize(fname, cpu_data)
+    tmp_fname = fname * ".tmp"
+    serialize(tmp_fname, cpu_data)
+    mv(tmp_fname, fname; force=true)
     println(current_time(), "State saved safely to file \"" * fname * "\"")
     return
 end

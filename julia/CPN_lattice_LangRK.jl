@@ -404,7 +404,6 @@ function main_Lang(args::LangRK_args{F, I}) where {F <: AbstractFloat, I <: Inte
         
         end_time = SIM_START_TIME + get_seconds(args.max_execution_time)
 
-        println("Iterazione $t completata. Tempo passato dall'avvio: ", round(time() - SIM_START_TIME), " sec.")
 
         if time() >= end_time
             println("[INFO]: Tempo massimo di esecuzione raggiunto. Avvio salvataggio sicuro.")

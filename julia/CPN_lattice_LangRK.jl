@@ -397,7 +397,7 @@ function main_Lang(args::LangRK_args{F, I}) where {F <: AbstractFloat, I <: Inte
         end
         args.iter_start = t + 1
 
-        if t % 20000 == 0
+        if t % 5000 == 0
             for f in mean_energy_files; flush(f); end
             save_state(args.checkpt_fname, args)
         end
